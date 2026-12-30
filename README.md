@@ -29,41 +29,60 @@ Create `.env` from the example:
 cp .env.example .env
 ```
 
-Configure:
+Generate a unique, long API token locally (for example, with Python's `secrets` module) and set it as `MANJOYA_API_TOKEN`. Do not paste it into chat or commit it. Configure the backend:
 
 ```env
+MANJOYA_API_TOKEN=your_generated_random_secret
 GITHUB_TOKEN=github_pat_or_token
 OPEN_ROUTER_API_KEY=your_openrouter_api_key
 MODEL=openai/gpt-4o-mini
 ```
 
+- `MANJOYA_API_TOKEN`: required bearer token for `POST /review`.
 - `GITHUB_TOKEN`: classic or fine-grained token with read access to repository contents and pull requests.
 - `OPEN_ROUTER_API_KEY`: OpenRouter API key.
 - `MODEL`: OpenRouter model identifier, for example `openai/gpt-4o-mini`.
 
-`.env` is ignored by Git. Do not commit tokens or API keys.
+`.env` is ignored by Git and excluded from the Docker build context. The Compose `env_file` injects these values when the container starts; credentials are not copied into the image. Do not commit tokens or API keys. Configure the same `MANJOYA_API_TOKEN` in the Agent Skill's execution environment. `MANJOYA_API_URL` is a client-side setting, not a backend secret.
 
 ## Run locally
+
+Install the dependencies:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+```
+
+On Windows PowerShell, use `.venv\Scripts\python.exe` instead of `.venv/bin/python`. After setting backend variables in `.env`, start the service bound to loopback:
+
+```bash
 .venv/bin/python -m uvicorn src.agent_reviewer_server:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-The service is available at `http://localhost:8000`.
+PowerShell local startup:
+
+```powershell
+Copy-Item .env.example .env
+# Set the backend values in .env using a local editor or secret manager.
+.\.venv\Scripts\python.exe -m uvicorn src.agent_reviewer_server:app --host 127.0.0.1 --port 8000 --reload
+```
+
+The service is available at `http://127.0.0.1:8000`. `--reload` is for local development only.
 
 Endpoints:
 
-- `GET /health`: service health.
-- `POST /review`: code review request.
+- `GET /health`: unauthenticated process health.
+- `POST /review`: authenticated code review request; send `Authorization: Bearer <MANJOYA_API_TOKEN>`.
 - `GET /docs`: interactive Swagger documentation.
 - `GET /redoc`: ReDoc documentation.
 - `GET /openapi.json`: OpenAPI 3 specification.
 
+The review endpoint returns 401 for invalid API tokens, 404 for missing GitHub repositories/PRs, 422 for invalid request data, 502 for GitHub/OpenRouter failures, 503 for missing configuration, and 500 for unexpected failures. Error details are sanitized. See [the API reference](skills/manjoya/references/backend-api.md).
+
 ## Build and run with Docker Compose
 
-Compose reads `.env`, builds the image, publishes port `8000`, and enables a container health check:
+Compose reads `.env`, builds the image, binds port `8000` to localhost only, and enables a container health check:
 
 ```bash
 docker compose up --build -d
@@ -80,8 +99,12 @@ docker compose down
 
 ```bash
 docker build -t github-pr-review-agent .
-docker run --name github-pr-review-agent --env-file .env -p 8000:8000 github-pr-review-agent
+docker run --name github-pr-review-agent --env-file .env -p 127.0.0.1:8000:8000 github-pr-review-agent
 ```
+
+### Production deployment
+
+Do not publish the API port directly to the public internet. Terminate HTTPS at a maintained reverse proxy or load balancer, forward traffic to the loopback-bound service over a private network, and configure the Agent Skill with the proxy's HTTPS URL. A host-based proxy can reach the Compose loopback port; for a containerized proxy, remove the host `ports` mapping and connect the API and proxy only through a private Docker network, publishing only the proxy. Keep `.env` readable only by the deployment operator; preferably inject secrets from the platform's secret manager at runtime. Do not bake secrets into image layers or pass them as Docker build arguments. Rotate the shared API token if it is exposed, and use a unique token per deployment. The bearer token is a shared secret, not per-user identity or authorization. Add upstream rate limiting, monitoring, and access controls at the proxy for internet-reachable deployments.
 
 ## Test the service
 
@@ -107,9 +130,9 @@ Verify that the server module and FastAPI application can be imported:
 .venv/bin/python -c "from src.agent_reviewer_server import app; print(app.title)"
 ```
 
-### Code review request
+### Authenticated code review request
 
-Start the service and send a review request with the test script:
+Set `MANJOYA_API_TOKEN` in the script's execution environment, then start the service and send a review request with the helper:
 
 ```bash
 .venv/bin/python majoya_test.py jke94 weather-station 30
@@ -125,7 +148,7 @@ The script sends this JSON payload:
 }
 ```
 
-The service obtains the pull request base and head references from GitHub, runs the review through OpenRouter, and returns the Markdown report in `review`.
+The helper reads `MANJOYA_API_URL` (default `http://127.0.0.1:8000`) and `MANJOYA_API_TOKEN` from its environment. The service obtains the pull request base and head references from GitHub, runs the review through OpenRouter, and returns the Markdown report in `review`.
 
 Example response:
 
@@ -181,20 +204,22 @@ Invoke it using natural language, for example:
 - Codex: `$manjoya Review PR #42 in owner/repository.`
 - Cursor: In Agent chat, type `/`, select `manjoya`, then ask: `Review PR #42 in owner/repository.`
 
-The user must identify the repository and PR. The agent must also be able to reach the service from its execution environment; the skill defaults to `http://127.0.0.1:8000` and uses the optional client-side `MANJOYA_API_URL` setting when configured. For a remote/isolated agent, configure an API base URL reachable from that agent.
+The user must identify the repository and PR. The agent must be able to reach the service from its execution environment. Set `MANJOYA_API_URL` to the API base URL (or use the local default `http://127.0.0.1:8000`) and set `MANJOYA_API_TOKEN` in the agent's local environment or secret manager. A remote/isolated agent needs an HTTPS URL reachable from that agent; localhost in the agent container may not refer to the backend host. Never send GitHub or OpenRouter credentials through the skill.
 
 ### Credentials and API interaction
 
-Configure `GITHUB_TOKEN`, `OPEN_ROUTER_API_KEY`, and `MODEL` on the backend host as described above and in [.env.example](.env.example). The agent sends only `owner`, `repo`, and `pr_number` to `POST /review`; it does not need either API key. `MANJOYA_API_URL` configures the client endpoint and is not an API credential. Do not expose the current unauthenticated API publicly; use a trusted network or an independently configured access-control layer.
+Configure `GITHUB_TOKEN`, `OPEN_ROUTER_API_KEY`, and `MODEL` on the backend host as described above and in [.env.example](.env.example). The skill sends only `owner`, `repo`, `pr_number`, and the API bearer token to `POST /review`; it never receives GitHub or OpenRouter credentials. Keep the endpoint behind HTTPS and appropriate network controls. The skill treats API failures as errors, never retries review requests automatically, preserves the complete Markdown response, and never publishes GitHub comments or reviews.
 
 The skill checks and reports API failures rather than inventing a result. See [the skill's backend API reference](skills/manjoya/references/backend-api.md) for response and error details. It only retrieves a review report; it never posts comments or submits GitHub reviews.
 
 ### Skill and API tests
 
-Run the offline contract tests from the repository root:
+Run the offline backend and skill contract tests from the repository root (use the virtual environment interpreter on Windows):
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-These tests validate the skill metadata/instructions and exercise the FastAPI route with mocked GitHub and LLM calls. They do not contact GitHub/OpenRouter or modify a pull request.
+On Windows, run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+
+These tests validate the skill metadata/instructions and exercise the FastAPI route with mocked GitHub and LLM calls. They do not contact GitHub/OpenRouter or modify a pull request. Run them before publishing or deploying an image.

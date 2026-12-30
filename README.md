@@ -173,6 +173,7 @@ Copy the `skills/manjoya` directory from this repository into the desired agent 
 | Claude Code | `.claude/skills/manjoya/` | `~/.claude/skills/manjoya/` |
 | Codex | `.agents/skills/manjoya/` | `~/.agents/skills/manjoya/` |
 | Cursor | `.cursor/skills/manjoya/` or `.agents/skills/manjoya/` | `~/.cursor/skills/manjoya/` or `~/.agents/skills/manjoya/` |
+| Visual Studio Code (GitHub Copilot) | `.github/skills/manjoya/` | `~/.copilot/skills/manjoya/` |
 
 Copy the skill into the desired location. These commands are from the repository root on macOS/Linux:
 
@@ -185,9 +186,16 @@ cp -R skills/manjoya ~/.agents/skills/
 
 mkdir -p ~/.cursor/skills
 cp -R skills/manjoya ~/.cursor/skills/
+
+mkdir -p ~/.copilot/skills
+cp -R skills/manjoya ~/.copilot/skills/
 ```
 
-The matching destinations above are Claude Code's personal path, the shared Codex/Cursor personal path, and Cursor's personal path. Project installs use the paths in the table. Official documentation describes Agent Skills support and these paths for [Claude Code](https://code.claude.com/docs/en/skills), [Codex](https://developers.openai.com/codex/skills/), and [Cursor](https://cursor.com/docs/agents-window/skills). Cursor's documentation URL currently redirects to its Agent Skills documentation under the Grok Build documentation site, which lists `.cursor/skills` and `.agents/skills`. These paths and file formats are documented, but this repository has not been run inside the three agent clients; actual discovery/invocation there is unverified. Installation is file-based and does not require a vendor-specific API. Reload or restart the agent if it does not discover the newly copied skill.
+The matching destinations above include the personal paths for Claude Code, Codex/Cursor, and VS Code's GitHub Copilot. Project installs use the paths in the table.
+
+Official documentation describes Agent Skills support and these paths for [Claude Code](https://code.claude.com/docs/en/skills), [Codex](https://developers.openai.com/codex/skills/), [Cursor](https://cursor.com/docs/agents-window/skills), and [Visual Studio Code](https://code.visualstudio.com/docs/agent-customization/agent-skills). The VS Code Copilot harness uses `.github/skills/` for project skills and `~/.copilot/skills/` for personal skills. Cursor's documentation URL currently redirects to its Agent Skills documentation under the Grok Build documentation site, which lists `.cursor/skills` and `.agents/skills`.
+
+These paths and file formats are documented, but actual discovery/invocation inside external agent clients is not verified by this repository. Installation is file-based and does not require a vendor-specific API. Reload or restart the agent, or reopen VS Code, if it does not discover the newly copied skill. In VS Code, use **Chat: Open Customizations** to verify that `manjoya` appears under **Skills**.
 
 On Windows PowerShell, for example, install it for Codex with:
 
@@ -196,13 +204,21 @@ New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse skills\manjoya "$HOME\.agents\skills\"
 ```
 
-For Claude Code or Cursor, substitute the desired personal destination from the table.
+For Claude Code, Cursor, or VS Code's GitHub Copilot, substitute the desired personal destination from the table.
+
+To install `manjoya` as a project skill in VS Code, for example:
+
+```powershell
+New-Item -ItemType Directory -Force ".github\skills" | Out-Null
+Copy-Item -Recurse "skills\manjoya" ".github\skills\"
+```
 
 Invoke it using natural language, for example:
 
 - Claude Code: `/manjoya Review PR #42 in owner/repository.`
 - Codex: `$manjoya Review PR #42 in owner/repository.`
 - Cursor: In Agent chat, type `/`, select `manjoya`, then ask: `Review PR #42 in owner/repository.`
+- Visual Studio Code: In Copilot Chat Agent mode, type `/`, select `manjoya`, then ask: `Review PR #42 in owner/repository.` Alternatively, ask Copilot to use `manjoya` naturally.
 
 The user must identify the repository and PR. The agent must be able to reach the service from its execution environment. Set `MANJOYA_API_URL` to the API base URL (or use the local default `http://127.0.0.1:8000`) and set `MANJOYA_API_TOKEN` in the agent's local environment or secret manager. A remote/isolated agent needs an HTTPS URL reachable from that agent; localhost in the agent container may not refer to the backend host. Never send GitHub or OpenRouter credentials through the skill.
 

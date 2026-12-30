@@ -1,6 +1,7 @@
 ---
 name: manjoya
 description: Reviews a GitHub pull request with the existing manjoya AI review service. Use when asked to review a PR with manjoya, such as "Review PR #42 in owner/repository using manjoya."
+argument-hint: "[PR URL or owner/repository and PR number]"
 ---
 
 # Review a GitHub pull request with manjoya

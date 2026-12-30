@@ -33,8 +33,21 @@ class AgentSkillTests(unittest.TestCase):
         )
         self.assertRegex(frontmatter, r"(?m)^name: manjoya$")
         self.assertRegex(frontmatter, r"(?m)^description: .{1,1024}$")
+        self.assertRegex(
+            frontmatter,
+            r"(?m)^argument-hint: \".*\"$",
+        )
         self.assertIn("Review PR #42", content)
         self.assertIn("using manjoya", content)
+
+    def test_readme_documents_vscode_skill_locations_and_invocation(self) -> None:
+        content = (ROOT / "README.md").read_text(encoding="utf-8")
+
+        self.assertIn("Visual Studio Code (GitHub Copilot)", content)
+        self.assertIn(".github/skills/manjoya/", content)
+        self.assertIn("~/.copilot/skills/manjoya/", content)
+        self.assertIn("https://code.visualstudio.com/docs/agent-customization/agent-skills", content)
+        self.assertIn("Chat: Open Customizations", content)
 
     def test_skill_builds_authenticated_read_only_review_request(self) -> None:
         content = SKILL_PATH.read_text(encoding="utf-8")

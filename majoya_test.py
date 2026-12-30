@@ -2,6 +2,7 @@
 """Request a code review from the local review service."""
 
 import argparse
+import os
 import sys
 
 import requests
@@ -16,10 +17,16 @@ def main() -> None:
     parser.add_argument("pr_number", type=int, help="Pull request number")
     parser.add_argument(
         "--review-url",
-        default="http://localhost:8000/review",
+        default=None,
         help="Local review URL",
     )
     args = parser.parse_args()
+    api_token = os.getenv("MANJOYA_API_TOKEN")
+    if not api_token:
+        parser.error("MANJOYA_API_TOKEN must be set in the execution environment")
+
+    base_url = os.getenv("MANJOYA_API_URL", "http://127.0.0.1:8000").rstrip("/")
+    review_url = args.review_url or f"{base_url}/review"
 
     payload = {
         "owner": args.owner,
@@ -28,7 +35,8 @@ def main() -> None:
     }
 
     response = requests.post(
-        args.review_url,
+        review_url,
+        headers={"Authorization": f"Bearer {api_token}"},
         json=payload,
         timeout=300,
     )

@@ -18,9 +18,18 @@ On success it returns `status`, `pr`, and `review`; `review` is the backend-gene
 
 `GET /health` returns `{"status":"ok"}` when the API process is available. This is a process health check, not proof that GitHub or OpenRouter credentials work.
 
-## Credentials and configuration
+## Authentication and configuration
 
-Configure secrets on the backend host, not in the skill or request:
+Every `POST /review` request must include:
+
+```http
+Authorization: Bearer <MANJOYA_API_TOKEN>
+Content-Type: application/json
+```
+
+Missing or invalid credentials return HTTP 401. Configure `MANJOYA_API_TOKEN` on the backend and provide the same value through the skill's execution environment. Keep it in a local secret manager or protected environment configuration; never put it in chat, a request body, source control, or logs. `GET /health` remains unauthenticated and returns process availability only.
+
+Configure provider secrets on the backend host, not in the skill or review request:
 
 | Variable | Purpose |
 | --- | --- |
@@ -30,13 +39,14 @@ Configure secrets on the backend host, not in the skill or request:
 
 The repository's `.env.example` shows the names and example values. Keep real values in the backend's ignored `.env` or deployment secret store; never commit or forward them to the agent. `MANJOYA_API_URL` is an optional skill-client setting for the API base URL and is not a backend credential.
 
-The current `/review` route does not implement client authentication. Run it only on a trusted local/private network or behind an independently configured access-control layer; do not expose the unauthenticated endpoint publicly.
-
 ## Errors and side effects
 
-- FastAPI request validation rejects a non-positive `pr_number` with HTTP 422.
-- Missing `GITHUB_TOKEN`, `OPEN_ROUTER_API_KEY`, or `MODEL` yields HTTP 500 with the missing variable's name.
-- GitHub and OpenRouter failures are returned by the current route as HTTP 500. GitHub 404 lookup errors are also wrapped as HTTP 500 rather than HTTP 404.
+- HTTP 401: API bearer token is missing or invalid.
+- HTTP 404: GitHub repository or pull request was not found.
+- HTTP 422: request data is invalid; validation details do not echo the submitted body.
+- HTTP 502: a GitHub or OpenRouter request failed.
+- HTTP 503: API authentication or backend provider configuration is missing.
+- HTTP 500: an unexpected internal failure; responses do not include exception details.
 - The route returns a report; it does not submit a GitHub review or comment.
 
 Do not repeat a timed-out POST automatically: the backend may already have completed and billed the LLM request.

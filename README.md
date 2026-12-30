@@ -78,7 +78,7 @@ Endpoints:
 - `GET /redoc`: ReDoc documentation.
 - `GET /openapi.json`: OpenAPI 3 specification.
 
-The review endpoint returns 401 for invalid API tokens, 404 for missing GitHub repositories/PRs, 422 for invalid request data, 502 for GitHub/OpenRouter failures, 503 for missing configuration, and 500 for unexpected failures. Error details are sanitized. See [the API reference](skills/manjoya/references/backend-api.md).
+The review endpoint returns 401 for invalid API tokens, 404 for missing GitHub repositories/PRs, 422 for invalid request data, 502 for GitHub/OpenRouter failures, 503 for missing configuration, and 500 for unexpected failures. Error details are sanitized. See [the API reference](.github/skills/manjoya/references/backend-api.md).
 
 ## Build and run with Docker Compose
 
@@ -162,11 +162,11 @@ Example response:
 
 ## manjoya Agent Skill
 
-The repository includes an [Agent Skill](skills/manjoya/SKILL.md) named `manjoya` that lets compatible coding agents request a review through the existing FastAPI service. The backend remains responsible for reading the PR, running its existing review workflow, and producing the Markdown report; the skill only submits the request and presents the result.
+The repository includes an [Agent Skill](.github/skills/manjoya/SKILL.md) named `manjoya` that lets compatible coding agents request a review through the existing FastAPI service. The backend remains responsible for reading the PR, running its existing review workflow, and producing the Markdown report; the skill only submits the request and presents the result.
 
 ### Install the skill
 
-Copy the `skills/manjoya` directory from this repository into the desired agent skill directory. Use a project-level directory to share the skill with a repository, or the home-directory location for personal use:
+The canonical skill lives at `.github/skills/manjoya/`, VS Code's project skill directory. When this repository is open in VS Code, Copilot can discover it without any copying. To use it with another agent or install it personally, copy the entire skill directory to the desired location:
 
 | Agent | Project-level location | Personal location |
 | --- | --- | --- |
@@ -179,16 +179,16 @@ Copy the skill into the desired location. These commands are from the repository
 
 ```bash
 mkdir -p ~/.claude/skills
-cp -R skills/manjoya ~/.claude/skills/
+cp -R .github/skills/manjoya ~/.claude/skills/
 
 mkdir -p ~/.agents/skills
-cp -R skills/manjoya ~/.agents/skills/
+cp -R .github/skills/manjoya ~/.agents/skills/
 
 mkdir -p ~/.cursor/skills
-cp -R skills/manjoya ~/.cursor/skills/
+cp -R .github/skills/manjoya ~/.cursor/skills/
 
 mkdir -p ~/.copilot/skills
-cp -R skills/manjoya ~/.copilot/skills/
+cp -R .github/skills/manjoya ~/.copilot/skills/
 ```
 
 The matching destinations above include the personal paths for Claude Code, Codex/Cursor, and VS Code's GitHub Copilot. Project installs use the paths in the table.
@@ -201,16 +201,14 @@ On Windows PowerShell, for example, install it for Codex with:
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
-Copy-Item -Recurse skills\manjoya "$HOME\.agents\skills\"
+Copy-Item -Recurse .github\skills\manjoya "$HOME\.agents\skills\"
 ```
 
-For Claude Code, Cursor, or VS Code's GitHub Copilot, substitute the desired personal destination from the table.
-
-To install `manjoya` as a project skill in VS Code, for example:
+For Claude Code, Cursor, or VS Code's GitHub Copilot, substitute the desired personal destination from the table. VS Code needs no project-level install when this repository itself is open; to install personally, use:
 
 ```powershell
-New-Item -ItemType Directory -Force ".github\skills" | Out-Null
-Copy-Item -Recurse "skills\manjoya" ".github\skills\"
+New-Item -ItemType Directory -Force "$HOME\.copilot\skills" | Out-Null
+Copy-Item -Recurse ".github\skills\manjoya" "$HOME\.copilot\skills\"
 ```
 
 Invoke it using natural language, for example:
@@ -226,7 +224,7 @@ The user must identify the repository and PR. The agent must be able to reach th
 
 Configure `GITHUB_TOKEN`, `OPEN_ROUTER_API_KEY`, and `MODEL` on the backend host as described above and in [.env.example](.env.example). The skill sends only `owner`, `repo`, `pr_number`, and the API bearer token to `POST /review`; it never receives GitHub or OpenRouter credentials. Keep the endpoint behind HTTPS and appropriate network controls. The skill treats API failures as errors, never retries review requests automatically, preserves the complete Markdown response, and never publishes GitHub comments or reviews.
 
-The skill checks and reports API failures rather than inventing a result. See [the skill's backend API reference](skills/manjoya/references/backend-api.md) for response and error details. It only retrieves a review report; it never posts comments or submits GitHub reviews.
+The skill checks and reports API failures rather than inventing a result. See [the skill's backend API reference](.github/skills/manjoya/references/backend-api.md) for response and error details. It only retrieves a review report; it never posts comments or submits GitHub reviews.
 
 ### Skill and API tests
 

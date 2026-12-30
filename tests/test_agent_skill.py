@@ -13,7 +13,7 @@ from src.agent_reviewer_server import app
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL_PATH = ROOT / "skills" / "manjoya" / "SKILL.md"
+SKILL_PATH = ROOT / ".github" / "skills" / "manjoya" / "SKILL.md"
 API_TOKEN = "test-api-token"
 REVIEW_REQUEST = {"owner": "octo", "repo": "project", "pr_number": 42}
 client = TestClient(app)
@@ -45,6 +45,7 @@ class AgentSkillTests(unittest.TestCase):
 
         self.assertIn("Visual Studio Code (GitHub Copilot)", content)
         self.assertIn(".github/skills/manjoya/", content)
+        self.assertIn("canonical skill lives at `.github/skills/manjoya/`", content)
         self.assertIn("~/.copilot/skills/manjoya/", content)
         self.assertIn("https://code.visualstudio.com/docs/agent-customization/agent-skills", content)
         self.assertIn("Chat: Open Customizations", content)
